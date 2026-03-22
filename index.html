@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Pay cases</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            background: #0d0d0d; /* Глубокий черный со скринов */
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+            text-align: center;
+        }
+
+        /* Единая навигация снизу (со скринов) */
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(26, 26, 26, 0.8);
+            border-top: 1px solid #333;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+        .footer-item {
+            color: #888;
+            font-size: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0.8;
+            transition: 0.3s;
+        }
+        .footer-item.active {
+            color: #007bff; /* Синий акцент со скринов */
+            opacity: 1;
+        }
+        .footer-item img {
+            width: 20px;
+            height: 20px;
+            margin-bottom: 2px;
+        }
+
+        /* Хедер (со скринов) */
+        .header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 10, 10, 0.8);
+            border-bottom: 1px solid #222;
+        }
+        .balance-container {
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 5px 15px;
+            border-radius: 10px;
+            border: 1px solid #222;
+            color: #00ff88; /* Зеленый баланс */
+            font-weight: bold;
+        }
+
+        /* Главная секция (наша) */
+        .main-content {
+            padding-bottom: 70px; /* Чтобы не перекрывал футер */
+        }
+        .case-img-big {
+            width: 150px;
+            height: 150px;
+            filter: drop-shadow(0 0 20px #007bff);
+            margin: 20px 0;
+        }
+        .case-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .btn-opencase {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,123,255,0.4);
+            margin-bottom: 20px;
+        }
+
+        /* Результат дропа (стеклянный) */
+        .drop-result {
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid #333;
+            width: 80%;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>CRYPTO PAY CASES</div>
+        <div class="balance-container" id="bal">
+            <span style="color:#aaa;">Баланс:</span> <span id="balance-val">$0.00 USDT</span>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <img src="https://cdn-icons-png.flaticon.com/512/3039/3039401.png" class="case-img-big">
+        <div class="case-title">Daily Case (Лютый дроп)</div>
+        <div style="font-size: 12px; color: #888; margin-bottom:10px;">Цена: 1.00 USDT | Шанс: 15%</div>
+        
+        <button class="btn-opencase" onclick="openCase()">Открыть Кейс (1 USDT)</button>
+        
+        <div class="drop-result" id="drop-box">
+            <div style="font-size: 12px; color: #aaa;">Вам выпало:</div>
+            <div class="case-title" id="drop-text">???</div>
+            <div class="balance-container" style="color:#aaa;" id="drop-price">$0.00 USDT</div>
+        </div>
+
+        <button style="background:#222; border:1px solid #00ff88; color:#00ff88; padding:5px; border-radius:5px;" onclick="deposit()">+ Пополнить</button>
+    </div>
+
+    <div class="footer">
+        <div class="footer-item"><img src="https://cdn-icons-png.flaticon.com/512/3039/3039401.png">Краш</div>
+        <div class="footer-item active"><img src="https://cdn-icons-png.flaticon.com/512/3039/3039433.png">Кейсы</div>
+        <div class="footer-item"><img src="https://cdn-icons-png.flaticon.com/512/3039/3039369.png">Сезон</div>
+        <div class="footer-item"><img src="https://cdn-icons-png.flaticon.com/512/3039/3039443.png">Профиль</div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        const userId = tg.initDataUnsafe.user.id || "test_user"; // Получаем user_id
+
+        // Функция обновления баланса
+        function updateBalance(val) {
+            document.getElementById("balance-val").innerText = `$${val.toFixed(2)} USDT`;
+        }
+
+        // 1. Пополнение
+        function deposit() {
+            fetch('/api/deposit', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({user_id: userId, amount: 5.0}) // Пополнение на 5 USDT
+            })
+            .then(r => r.json())
+            .then(data => {
+                tg.showAlert(`Счет создан! Оплати через Crypto Bot по ссылке.`);
+                tg.openTelegramLink(data.url); // Открываем ссылку оплаты в Crypto Bot
+            });
+        }
+
+        // 2. Открытие кейса (лютый дроп)
+        function openCase() {
+            document.getElementById("drop-box").style.display = "none";
+            tg.showConfirm("Открыть этот кейс за 1 USDT?", (ok) => {
+                if(ok) {
+                    fetch('/api/opencase', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({user_id: userId})
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if(data.error) {
+                            tg.showAlert(data.error);
+                            return;
+                        }
+                        // Показываем дроп
+                        updateBalance(data.balance);
+                        document.getElementById("drop-text").innerText = data.drop_text;
+                        document.getElementById("drop-price").innerText = `$${data.drop_price.toFixed(2)} USDT`;
+                        document.getElementById("drop-box").style.display = "block";
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>
